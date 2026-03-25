@@ -1,5 +1,5 @@
 # app/core/security.py
-from fastapi import Security, HTTPException, Depends
+from fastapi import Security, HTTPException
 from fastapi.security import APIKeyHeader
 from starlette.status import HTTP_401_UNAUTHORIZED, HTTP_403_FORBIDDEN
 import hmac
@@ -10,7 +10,7 @@ api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
 async def require_api_key(api_key: str = Security(api_key_header)):
-    expected_secret = settings.api_key.get_secret_value() if settings.api_key else None
+    expected_secret = settings.api_key if settings.api_key else None
 
     if not expected_secret:
         # Fail closed in production, but during dev you might allow no key.

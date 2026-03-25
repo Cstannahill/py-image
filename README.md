@@ -1,245 +1,213 @@
-# Image Manipulation API
+# py-image
 
-A robust, production-ready REST API for image format conversion and manipulation, built with FastAPI and designed with clean architecture principles.
+FastAPI service for image format conversion, optional resizing, and AI-based image enhancement.
 
-## 🎯 Features
+This repository exposes a small HTTP API for converting between common raster formats and SVG, plus two enhancement endpoints backed by RealESRGAN. The codebase is organized as a layered FastAPI application with route handlers, services, validators, and format-specific converters.
 
-- **Multi-Format Support**: Convert between PNG, JPEG, WEBP, AVIF, TIFF, ICO, BMP, HEIC, and SVG
-- **Image Transformations**: Resize, adjust quality, and scale images
-- **Batch Processing**: Convert multiple images in a single request
-- **SVG Support**: High-quality vector-to-raster and raster-to-vector conversions
-- **Clean Architecture**: Modular design with clear separation of concerns
-- **Production Ready**: Comprehensive error handling, validation, and documentation
+## Highlights
 
-## 📁 Project Structure
+- Convert between PNG, JPEG/JPG, WebP, AVIF, TIFF/TIF, BMP, ICO, HEIC/HEIF, and SVG
+- Resize during conversion with width and height controls
+- Batch convert multiple uploads into a ZIP archive
+- Handle SVG to raster conversion with DPI and scale options
+- Enhance images with RealESRGAN 4x upscaling
+- Run locally with FastAPI or in Docker
 
-```
-image-api/
-├── main.py                          # Minimal entry point
+## Current API Surface
+
+Base routes currently exposed by the app:
+
+- `GET /`
+- `GET /health`
+- `POST /convert/`
+- `POST /convert/batch`
+- `GET /convert/formats`
+- `POST /enhance/`
+- `POST /enhance/resize/`
+
+Important behavior to be aware of:
+
+- Conversion routes are protected with the `X-API-Key` header.
+- Enhancement routes are protected with the same `X-API-Key` header.
+- Enhancement loads or downloads the RealESRGAN model on first use if it is not already present in the configured model directory.
+
+## Project Structure
+
+```text
+py-image/
 ├── app/
-│   ├── api/
-│   │   ├── routes/                  # HTTP layer
-│   │   │   ├── conversion.py       # Conversion endpoints
-│   │   │   └── health.py           # Health check
-│   │   └── dependencies.py         # Shared dependencies
-│   ├── core/
-│   │   ├── config.py               # Configuration management
-│   │   ├── exceptions.py           # Custom exceptions
-│   │   └── enums.py                # Enums (image formats)
-│   ├── services/
-│   │   ├── image_service.py        # Business logic orchestration
-│   │   ├── converters/             # Strategy pattern converters
-│   │   │   ├── base.py             # Abstract base
-│   │   │   ├── raster_converter.py # Raster format handler
-│   │   │   └── svg_converter.py    # SVG format handler
-│   │   └── validators.py           # Input validation
-│   └── schemas/
-│       └── requests.py             # API contracts (Pydantic)
-├── requirements.txt
-├── .env.example
-└── README.md
+│   ├── api/routes/            # FastAPI route modules
+│   ├── core/                  # Settings, enums, exceptions, security
+│   ├── schemas/               # Pydantic models
+│   └── services/              # Conversion, validation, enhancement logic
+├── docs/                      # Public project documentation
+├── examples/                  # Example client usage
+├── tests/                     # Test suite
+├── main.py                    # FastAPI application entry point
+├── requirements.txt           # Base runtime dependencies
+└── requirements-enhancement.txt
 ```
 
-## 🏗️ Architecture
+## Requirements
 
-### Design Principles
+- Python 3.12 or newer for local development
+- Cairo system libraries for SVG support
+- Additional ML dependencies for enhancement endpoints
 
-1. **Clean Architecture**: Clear separation between HTTP, business logic, and data layers
-2. **SOLID Principles**:
-   - Single Responsibility: Each module has one clear purpose
-   - Open/Closed: Extensible without modifying existing code
-   - Dependency Inversion: High-level modules don't depend on low-level details
-3. **Design Patterns**:
-   - **Strategy Pattern**: Different conversion strategies for different format types
-   - **Facade Pattern**: Service layer simplifies complex subsystem interactions
-   - **Dependency Injection**: Loose coupling and testability
+The checked-in Dockerfile now uses Python 3.12 slim, which matches the project metadata in `pyproject.toml`.
 
-### Layer Responsibilities
+## Local Development
 
-- **Routes (`app/api/routes/`)**: HTTP concerns only (request/response handling)
-- **Services (`app/services/`)**: Business logic and orchestration
-- **Converters (`app/services/converters/`)**: Format-specific conversion implementations
-- **Core (`app/core/`)**: Shared utilities, configuration, and domain types
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Python 3.10+
-- pip
-
-### Installation
-
-1. **Clone or create the project structure**
-
-2. **Create virtual environment**
-
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-3. **Install dependencies**
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Configure environment**
-
-   ```bash
-   cp .env.example .env
-   # Edit .env as needed
-   ```
-
-5. **Run the API**
-
-   ```bash
-   uvicorn main:app --reload
-   ```
-
-6. **Access documentation**
-   - Interactive API docs: http://localhost:8000/docs
-   - ReDoc: http://localhost:8000/redoc
-
-## 📚 API Usage
-
-### Single Image Conversion
+### 1. Create a virtual environment
 
 ```bash
-curl -X POST "http://localhost:8000/convert/" \
-  -H "X-API-Key: $API_KEY" \
-  -F "file=@star3.png" \
-  -F "target_format=avif" \
-  -F "quality=85" \
-  -F "width=1024" \
-  -o converted.avif
+python -m venv .venv
+source .venv/Scripts/activate
 ```
 
-### Batch Conversion
+On PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### 2. Install base dependencies
 
 ```bash
-curl -X POST "http://localhost:8000/convert/batch" \
-  -F "files=@image1.png" \
-  -F "files=@image2.jpg" \
+pip install -r requirements.txt
+```
+
+### 3. Install enhancement dependencies if you need AI upscaling
+
+```bash
+pip install -r requirements-enhancement.txt
+```
+
+### 4. Configure environment variables
+
+```bash
+copy .env.example .env
+```
+
+Minimum variables worth reviewing:
+
+- `ENVIRONMENT`
+- `DEBUG`
+- `PORT`
+- `MAX_FILE_SIZE_MB`
+- `ALLOW_ORIGINS`
+- `API_KEY`
+- `MODEL_DIR`
+
+The checked-in `.env.example` includes the API key, model directory, and enhancement upload size settings needed for a complete local setup.
+
+### 5. Run the API
+
+```bash
+uvicorn main:app --reload
+```
+
+Docs are then available at:
+
+- `http://localhost:8000/docs`
+- `http://localhost:8000/redoc`
+
+## Quick Examples
+
+### Health check
+
+```bash
+curl http://localhost:8000/health
+```
+
+### Convert one image
+
+```bash
+curl -X POST http://localhost:8000/convert/ \
+  -H "X-API-Key: your-api-key" \
+  -F "file=@input.png" \
   -F "target_format=webp" \
   -F "quality=80" \
-  -o converted.zip
+  -o output.webp
 ```
 
-### List Supported Formats
+### Batch convert images
 
 ```bash
-curl "http://localhost:8000/convert/formats"
+curl -X POST http://localhost:8000/convert/batch \
+  -H "X-API-Key: your-api-key" \
+  -F "files=@first.png" \
+  -F "files=@second.jpg" \
+  -F "target_format=avif" \
+  -F "quality=75" \
+  -o converted_images.zip
 ```
 
-## 🔧 Configuration
-
-All configuration is managed via environment variables (see `.env.example`):
-
-- **File Size Limits**: `MAX_FILE_SIZE_MB` (default: 50MB)
-- **Quality Defaults**: Format-specific default quality values
-- **SVG Settings**: DPI and scale defaults for vector conversions
-- **CORS**: Configurable origin policies
-
-## 🧪 Testing
+### Enhance an image
 
 ```bash
-# Install test dependencies
-pip install pytest pytest-asyncio httpx
-
-# Run tests (when implemented)
-pytest tests/
+curl -X POST http://localhost:8000/enhance/ \
+  -H "X-API-Key: your-api-key" \
+  -F "file=@input.jpg" \
+  -o enhanced.png
 ```
 
-## 🎨 Extending the API
+### Enhance and resize
 
-### Adding a New Image Format
-
-1. **Update `ImageFormat` enum** (`app/core/enums.py`)
-2. **Add format support to appropriate converter** (`app/services/converters/`)
-3. **Update MIME type mapping** (`app/api/routes/conversion.py`)
-
-### Adding a New Converter
-
-1. **Create converter class** extending `ImageConverter` base class
-2. **Implement `can_handle()` and `convert()` methods**
-3. **Register in `ImageService.__init__()`** (`app/services/image_service.py`)
-
-Example:
-
-```python
-class PDFConverter(ImageConverter):
-    def can_handle(self, source, target):
-        return source == ImageFormat.PDF or target == ImageFormat.PDF
-
-    def convert(self, image_data, source_format, target_format, **kwargs):
-        # Implementation
-        pass
+```bash
+curl -X POST http://localhost:8000/enhance/resize/ \
+  -H "X-API-Key: your-api-key" \
+  -F "file=@input.jpg" \
+  -F "width=1024" \
+  -F "height=768" \
+  -o enhanced_resized.png
 ```
 
-## 🔄 Integration with PDF API
+## Supported Formats
 
-This API is designed to be modular and can be integrated into your existing PDF manipulation API:
+The service currently recognizes these formats via `ImageFormat`:
 
-1. **Copy relevant modules** to your PDF API project
-2. **Import routes** in your main application:
-   ```python
-   from image_api.routes import conversion
-   app.include_router(conversion.router, prefix="/images")
-   ```
-3. **Share configuration** between APIs
-4. **Reuse service layer** for combined operations (e.g., extract images from PDF, convert, re-embed)
+- PNG
+- JPEG and JPG
+- WebP
+- AVIF
+- TIFF and TIF
+- BMP
+- ICO
+- HEIC and HEIF
+- SVG
 
-## 📊 Performance Considerations
+For API-specific notes, request parameters, and response behavior, see [docs/API.md](/S:/Code/PythonProjects/py-image/docs/API.md).
 
-- **Async I/O**: FastAPI handles concurrent requests efficiently
-- **Streaming Responses**: Large files are streamed, not loaded into memory
-- **In-Memory Processing**: Images processed in RAM for speed (use disk buffering for very large files)
-- **Compression**: Batch operations use ZIP compression to reduce transfer size
+## Docker
 
-## 🔐 Security
+The repository includes a Dockerfile and a docker-compose file for containerized development.
 
-- **File Size Validation**: Prevents DoS via oversized uploads
-- **Format Validation**: Only supported formats are processed
-- **Dimension Limits**: Prevents memory exhaustion from extreme resize requests
-- **CORS Configuration**: Configurable origin restrictions
+```bash
+docker compose up --build
+```
 
-## 📝 Format Support Matrix
+Before using Docker in production, review [docs/DEPLOYMENT.md](/S:/Code/PythonProjects/py-image/docs/DEPLOYMENT.md). The current container setup is suitable as a starting point, but the healthcheck and system dependency assumptions should be reviewed in your environment.
 
-| Source → Target | PNG | JPEG | WEBP | AVIF | TIFF | SVG | Others |
-| --------------- | --- | ---- | ---- | ---- | ---- | --- | ------ |
-| **PNG**         | ✓   | ✓    | ✓    | ✓    | ✓    | ⚠️  | ✓      |
-| **JPEG**        | ✓   | ✓    | ✓    | ✓    | ✓    | ⚠️  | ✓      |
-| **WEBP**        | ✓   | ✓    | ✓    | ✓    | ✓    | ⚠️  | ✓      |
-| **AVIF**        | ✓   | ✓    | ✓    | ✓    | ✓    | ⚠️  | ✓      |
-| **TIFF**        | ✓   | ✓    | ✓    | ✓    | ✓    | ⚠️  | ✓      |
-| **SVG**         | ✓   | ✓    | ✓    | ✓    | ✓    | ✓   | ✓      |
-| **Others**      | ✓   | ✓    | ✓    | ✓    | ✓    | ⚠️  | ✓      |
+## Testing
 
-✓ = Fully supported  
-⚠️ = Creates embedded wrapper (not true vectorization)
+Run tests with the project interpreter:
 
-## 🤝 Contributing
+```bash
+.venv/Scripts/python -m pytest -q
+```
 
-When contributing, follow these principles:
+At the time of this documentation refresh, test collection in this workspace fails unless Cairo is installed on the host. That affects SVG-related imports before tests execute.
 
-1. **Maintain separation of concerns**: Keep routes thin, services thick
-2. **Add tests**: Include unit and integration tests for new features
-3. **Update documentation**: Ensure README and API docs are current
-4. **Follow naming conventions**: Clear, descriptive names for modules and functions
+## Documentation
 
-## 📄 License
+- [docs/API.md](/S:/Code/PythonProjects/py-image/docs/API.md)
+- [docs/DEPLOYMENT.md](/S:/Code/PythonProjects/py-image/docs/DEPLOYMENT.md)
+- [docs/CONTRIBUTING.md](/S:/Code/PythonProjects/py-image/docs/CONTRIBUTING.md)
 
-[Specify your license here]
+## Known Gaps
 
-## 🔮 Roadmap
+This README reflects the repository as it exists today, including a few implementation caveats worth surfacing publicly:
 
-- [ ] Add frontend React application
-- [ ] Implement true raster-to-vector tracing (potrace integration)
-- [ ] Add image filters (blur, sharpen, brightness, etc.)
-- [ ] Support for animated formats (GIF, APNG, animated WEBP)
-- [ ] Batch job queue for large-scale conversions
-- [ ] Cloud storage integration (S3, GCS)
-- [ ] Authentication and API keys
-- [ ] Rate limiting and usage analytics
+- Enhancement support depends on heavyweight ML dependencies and model download behavior.
+- SVG support depends on Cairo being present in the runtime environment.

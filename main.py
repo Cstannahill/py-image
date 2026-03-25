@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.exceptions import ImageAPIException
-from app.api.routes import conversion, health
+from app.api.routes import conversion, health, enhancement
 
 
 # Initialize FastAPI application
@@ -22,15 +22,17 @@ app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description="""
-    A robust, modular image manipulation API supporting conversion between 
-    multiple image formats with optional transformations.
-    
+    A robust, modular image manipulation API supporting conversion between
+    multiple image formats with optional transformations and AI-powered enhancement.
+
     **Features:**
     - Format conversion (PNG, JPEG, WEBP, AVIF, TIFF, SVG, and more)
     - Image resizing with automatic aspect ratio
     - Quality control for lossy formats
     - Batch processing
     - SVG support (vector ↔ raster)
+    - AI-powered image enhancement (RealESRGAN)
+    - Enhancement with resizing options
     """,
     docs_url="/docs",
     redoc_url="/redoc",
@@ -64,6 +66,7 @@ async def image_api_exception_handler(request: Request, exc: ImageAPIException):
 # Register route modules
 app.include_router(health.router)
 app.include_router(conversion.router, dependencies=[Depends(require_api_key)])
+app.include_router(enhancement.router, dependencies=[Depends(require_api_key)])
 
 
 # Root endpoint
@@ -89,6 +92,8 @@ async def root():
             "convert_single": "/convert/",
             "convert_batch": "/convert/batch",
             "list_formats": "/convert/formats",
+            "enhance": "/enhance/",
+            "enhance_and_resize": "/enhance/resize/",
         },
     }
 

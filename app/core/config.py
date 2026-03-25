@@ -1,6 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import Literal
-from pydantic import SecretStr
+from typing import Literal, Optional
 
 
 class Settings(BaseSettings):
@@ -28,7 +27,12 @@ class Settings(BaseSettings):
     default_jpeg_quality: int = 85
     default_webp_quality: int = 80
     default_avif_quality: int = 75
-    api_key: SecretStr | None = None
+    api_key: Optional[str] = None
+
+    # Enhancement Settings
+    model_dir: Optional[str] = None
+    max_enhancement_file_size: int = 10 * 1024 * 1024  # 10MB
+
     # SVG Conversion
     default_svg_dpi: int = 96
     default_svg_scale: float = 1.0

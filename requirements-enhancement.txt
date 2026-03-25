@@ -1,0 +1,7 @@
+# AI Enhancement Dependencies
+torch>=2.5.0
+realesrgan>=0.2.1
+basicsr>=1.4.2
+opencv-python>=4.5.0
+pillow>=8.0.0
+torchvision>=0.10.0
